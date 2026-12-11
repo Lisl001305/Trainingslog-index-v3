@@ -126,7 +126,8 @@ function slots(){
   return out;
 }
 const entryOf=id=>S.history.find(h=>h.pid===id);
-const isDone=x=>{const e=entryOf(x.id);return e&&e.status==='done'};
+// const isDone=x=>{const e=entryOf(x.id);return e&&e.status==='done'}; 
+const isDone=x=>{const e=entryOf(x.id);return !!e};
 function setStart(v){if(!v)return;S.start=v;save();render()}
 function tgD(w,t,o){
   const d=S.days[w]=S.days[w]||{k:[],c:[]},a=d[t],i=a.indexOf(o);
