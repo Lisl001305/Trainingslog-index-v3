@@ -125,8 +125,9 @@ function slots(){
   }
   return out;
 }
+
 const entryOf=id=>S.history.find(h=>h.pid===id);
-// const isDone=x=>{const e=entryOf(x.id);return e&&e.status==='done'}; 
+  // Abschließen auch mit ausgefallenem Training
 const isDone=x=>{const e=entryOf(x.id);return !!e};
 function setStart(v){if(!v)return;S.start=v;save();render()}
 function tgD(w,t,o){
@@ -237,42 +238,16 @@ function startW(){S.active.t0=Date.now();save();render()}
 function setNote(v){S.active.note=v;save()}
 function setC(k,v){S.active.c[k]=v;save()}
 function setDate(v){if(v){S.active.date=v;save()}}
-// Ton Einfügen Test
-  let aCtx=null;
-function beep(){
-  try{
-    if(!aCtx)aCtx=new(window.AudioContext||window.webkitAudioContext)();
-    if(aCtx.state==='suspended')aCtx.resume();
-    [0,0.22].forEach((d,i)=>{
-      const o=aCtx.createOscillator(),g=aCtx.createGain();
-      o.type='sine';
-      o.frequency.value=i?880:660;
-      g.gain.setValueAtTime(0.25,aCtx.currentTime+d);
-      g.gain.exponentialRampToValueAtTime(0.001,aCtx.currentTime+d+0.2);
-      o.connect(g);g.connect(aCtx.destination);
-      o.start(aCtx.currentTime+d);o.stop(aCtx.currentTime+d+0.2);
-    });
-  }catch(e){}
-}
-//Test Ton
-//hier auch
-function startT(sec){try{if(!aCtx)aCtx=new(window.AudioContext||window.webkitAudioContext)();if(aCtx.state==='suspended')aCtx.resume();}catch(e){}
-tmEnd=Date.now()+sec*1000;clearInterval(tmI);tmI=setInterval(tick,500);tick()}
+function startT(sec){tmEnd=Date.now()+sec*1000;clearInterval(tmI);tmI=setInterval(tick,500);tick()}
 function stopT(){tmEnd=0;clearInterval(tmI);tick()}
-function tick(){const el=document.getElementById('tm');const r=Math.ceil((tmEnd-Date.now())/1000);if(tmEnd&&r<=0){clearInterval(tmI);tmEnd=0;beep();try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}if(el)el.textContent='Pause vorbei';return}if(el)el.textContent=tmEnd?Math.floor(r/60)+':'+pad(r%60):'Pausentimer';}
+function tick(){const el=document.getElementById('tm');const r=Math.ceil((tmEnd-Date.now())/1000);if(tmEnd&&r<=0){clearInterval(tmI);tmEnd=0;try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}if(el)el.textContent='Pause vorbei';return}if(el)el.textContent=tmEnd?Math.floor(r/60)+':'+pad(r%60):'Pausentimer';}
 let setClock=null;
 function runSetClock(i,j,mode,target,side){
-    // 1. NEU: AudioContext beim Klick auf Start freischalten (wichtig für iOS/Android)
-  try{if(!aCtx)aCtx=new(window.AudioContext||window.webkitAudioContext)();if(aCtx.state==='suspended')aCtx.resume();}catch(e){}
-  //
   if(setClock){clearInterval(setClock.handle);setClock=null;}
   const s=S.active.exercises[i].sets[j];let phase='lead',leadEnd=Date.now()+3000,started=0,elapsed=0;
   const el=document.getElementById(`setclock-${i}-${j}-${side||0}`),btn=document.getElementById(`setbtn-${i}-${j}-${side||0}`);if(btn)btn.disabled=true;
   const draw=()=>{if(!el)return;el.textContent=phase==='lead'?String(Math.max(1,Math.ceil((leadEnd-Date.now())/1000))):fmtTime(elapsed);};
-  const finish=()=>{if(setClock?.handle)clearInterval(setClock.handle);setClock=null;s[side?'sec2':'sec']=String(elapsed);s.done=S.active.exercises[i].uni?!!(s.sec&&s.sec2):true;save();render();beep();try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}};
-  // 2. OPTIONAL: beep() auch wenn der 3-Sekunden-Countdown vorbei ist und die Haltezeit startet
-  const handle=setInterval(()=>{if(phase==='lead'){if(Date.now()>=leadEnd){phase='run';started=Date.now();elapsed=0;beep();}draw();return;}elapsed=Math.floor((Date.now()-started)/1000);draw();if(mode!=='max_time'&&target>0&&elapsed>=target){elapsed=target;finish();}},200);
-  //
+  const finish=()=>{if(setClock?.handle)clearInterval(setClock.handle);setClock=null;s[side?'sec2':'sec']=String(elapsed);s.done=S.active.exercises[i].uni?!!(s.sec&&s.sec2):true;save();render();try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}};
   const handle=setInterval(()=>{if(phase==='lead'){if(Date.now()>=leadEnd){phase='run';started=Date.now();elapsed=0;}draw();return;}elapsed=Math.floor((Date.now()-started)/1000);draw();if(mode!=='max_time'&&target>0&&elapsed>=target){elapsed=target;finish();}},200);
   setClock={handle,stop:()=>{if(phase==='run'){elapsed=Math.floor((Date.now()-started)/1000);finish();}}};draw();
 }
